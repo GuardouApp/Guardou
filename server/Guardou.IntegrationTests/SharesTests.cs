@@ -145,7 +145,7 @@ public sealed class SharesTests : SignedInTests
 
         Assert.Equal(file.Id, shared?.Id);
         Assert.Null(shared?.ParentId);
-        Assert.Equal(new ItemPermissions(CanModify: false, CanAddChildren: false), shared?.Permissions);
+        Assert.Equal(new ItemPermissions(CanModify: false, CanAddChildren: false, CanShare: false), shared?.Permissions);
         Assert.Equal("0123456789", await download.Content.ReadAsStringAsync(CancellationToken));
         Assert.Equal("attachment", download.Content.Headers.ContentDisposition?.DispositionType);
         Assert.Equal("inline", view.Content.Headers.ContentDisposition?.DispositionType);

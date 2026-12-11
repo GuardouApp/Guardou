@@ -1,26 +1,51 @@
 using Guardou.Application.Files;
 using Guardou.Application.Previews;
 using Guardou.Application.Quotas;
+using Guardou.Application.Spaces;
+using Guardou.Domain.Spaces;
 
 namespace Guardou.Application.Users;
 
-public sealed class UserAccounts(
-    IUserAccountStore store,
-    IItemStore items,
-    IBlobStore blobs,
-    IPreviewCache previews,
-    IProfilePictureStore pictures,
-    QuotaWarnings quotas)
+public sealed class UserAccounts
 {
+    private readonly IUserAccountStore _store;
+    private readonly IItemStore _items;
+    private readonly IBlobStore _blobs;
+    private readonly IPreviewCache _previews;
+    private readonly IProfilePictureStore _pictures;
+    private readonly QuotaWarnings _quotas;
+    private readonly ISpaceStore _spaces;
+    private readonly SpaceRemover _spaceRemover;
+
+    internal UserAccounts(
+        IUserAccountStore store,
+        IItemStore items,
+        IBlobStore blobs,
+        IPreviewCache previews,
+        IProfilePictureStore pictures,
+        QuotaWarnings quotas,
+        ISpaceStore spaces,
+        SpaceRemover spaceRemover)
+    {
+        _store = store;
+        _items = items;
+        _blobs = blobs;
+        _previews = previews;
+        _pictures = pictures;
+        _quotas = quotas;
+        _spaces = spaces;
+        _spaceRemover = spaceRemover;
+    }
+
     public async Task<IReadOnlyList<UserAccount>> ListAsync()
     {
-        IReadOnlyList<UserAccount> accounts = await store.ListAsync();
+        IReadOnlyList<UserAccount> accounts = await _store.ListAsync();
         return accounts.OrderBy(account => account.Username, StringComparer.OrdinalIgnoreCase).ToList();
     }
 
     public async Task<UserAccount> GetAsync(string id)
     {
-        return await store.FindAsync(id) ?? throw new UserNotFoundException(id);
+        return await _store.FindAsync(id) ?? throw new UserNotFoundException(id);
     }
 
     public async Task<UserAccount> CreateAsync(UserProfile profile, UserSecurity security)
@@ -30,8 +55,8 @@ public sealed class UserAccounts(
             throw Rejected(UserAccountErrorCodes.PasswordRequired, "A password is required to create a user.");
         }
 
-        Ensure(await store.CreateAsync(profile, security.Password));
-        UserAccount account = await store.FindByUsernameAsync(profile.Username)
+        Ensure(await _store.CreateAsync(profile, security.Password));
+        UserAccount account = await _store.FindByUsernameAsync(profile.Username)
             ?? throw new InvalidOperationException($"The user '{profile.Username}' was not created.");
         await ApplyAsync(account.Id, security);
         return await GetAsync(account.Id);
@@ -50,16 +75,16 @@ public sealed class UserAccounts(
             throw Rejected(UserAccountErrorCodes.PasswordChangeWithoutPassword, "A user without a password cannot be required to change it.");
         }
 
-        Ensure(await store.UpdateAsync(id, profile, security.Password));
+        Ensure(await _store.UpdateAsync(id, profile, security.Password));
         await ApplyAsync(id, security);
-        await quotas.LimitChangedAsync(id, account.QuotaBytes, CancellationToken.None);
+        await _quotas.LimitChangedAsync(id, account.QuotaBytes, CancellationToken.None);
         return await GetAsync(id);
     }
 
     public async Task<UserAccount> UnlockAsync(string id)
     {
         UserAccount account = await GetAsync(id);
-        await store.UnlockAsync(account.Id);
+        await _store.UnlockAsync(account.Id);
         return await GetAsync(id);
     }
 
@@ -71,33 +96,38 @@ public sealed class UserAccounts(
             throw Rejected(UserAccountErrorCodes.SelfDeletion, "You cannot delete your own user.");
         }
 
-        IReadOnlyList<string> keys = await items.StorageKeysAsync(account.Id, cancellationToken);
-        await store.DeleteAsync(account.Id);
-        foreach (string key in keys)
+        foreach (Space space in await _spaces.OwnedByAsync(account.Id, cancellationToken))
         {
-            blobs.Delete(key);
+            await _spaceRemover.RemoveAsync(space, cancellationToken);
         }
 
-        previews.DeleteOwner(account.Id);
-        pictures.Delete(account.Id);
+        IReadOnlyList<string> keys = await _items.StorageKeysAsync(account.Id, cancellationToken);
+        await _store.DeleteAsync(account.Id);
+        foreach (string key in keys)
+        {
+            _blobs.Delete(key);
+        }
+
+        _previews.DeleteOwner(account.Id);
+        _pictures.Delete(account.Id);
     }
 
     public async Task<UserAccount> RemoveLoginAsync(string id, string provider)
     {
         UserAccount account = await GetAsync(id);
-        await store.RemoveLoginAsync(account.Id, provider);
+        await _store.RemoveLoginAsync(account.Id, provider);
         return await GetAsync(id);
     }
 
     private async Task ApplyAsync(string id, UserSecurity security)
     {
-        await store.SetQuotaAsync(id, security.QuotaBytes);
-        await store.SetPasswordChangeRequiredAsync(id, security.PasswordChangeRequired);
+        await _store.SetQuotaAsync(id, security.QuotaBytes);
+        await _store.SetPasswordChangeRequiredAsync(id, security.PasswordChangeRequired);
     }
 
     private async Task<bool> IsLastAdministratorAsync()
     {
-        IReadOnlyList<UserAccount> accounts = await store.ListAsync();
+        IReadOnlyList<UserAccount> accounts = await _store.ListAsync();
         return accounts.Count(account => account.IsAdmin) == 1;
     }
 

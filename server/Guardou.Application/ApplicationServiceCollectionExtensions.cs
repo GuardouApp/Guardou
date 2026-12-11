@@ -10,6 +10,7 @@ using Guardou.Application.Realtime;
 using Guardou.Application.Search;
 using Guardou.Application.Settings;
 using Guardou.Application.Shares;
+using Guardou.Application.Spaces;
 using Guardou.Application.Tasks;
 using Guardou.Application.Updates;
 using Guardou.Application.Uploads;
@@ -45,7 +46,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<RuntimeConfigurationQuery>();
         services.AddScoped<EffectiveConfigurationQuery>();
         services.AddScoped<UserAdministration>();
-        services.AddScoped<UserAccounts>();
+        AddScopedWithInternalConstructor<UserAccounts>(services);
         services.AddScoped<ProfilePictures>();
         services.AddScoped<UserPreferencesService>();
         services.AddScoped<UserSearch>();
@@ -57,7 +58,11 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<OidcSettingsAdministration>();
         services.AddScoped<ServerSettingsAdministration>();
         services.AddScoped<OwnedItems>();
+        services.AddScoped<WritableItems>();
         services.AddScoped<AccessibleItems>();
+        services.AddScoped<SpaceAccess>();
+        services.AddScoped<SpaceRemover>();
+        AddScopedWithInternalConstructor<SpaceService>(services);
         services.AddScoped<ItemEntryFactory>();
         services.AddScoped<ItemPlacement>();
         services.AddScoped<ItemTree>();

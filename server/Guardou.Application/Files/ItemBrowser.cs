@@ -1,4 +1,5 @@
 using Guardou.Application.Quotas;
+using Guardou.Application.Spaces;
 using Guardou.Domain.Files;
 using Guardou.Domain.Users;
 
@@ -11,14 +12,22 @@ public sealed class ItemBrowser
     private readonly AccessibleItems _items;
     private readonly ItemEntryFactory _entries;
     private readonly IStorageQuotaStore _quotas;
+    private readonly ISpaceStore _spaces;
 
-    internal ItemBrowser(IItemStore store, IBlobStore blobs, AccessibleItems items, ItemEntryFactory entries, IStorageQuotaStore quotas)
+    internal ItemBrowser(
+        IItemStore store,
+        IBlobStore blobs,
+        AccessibleItems items,
+        ItemEntryFactory entries,
+        IStorageQuotaStore quotas,
+        ISpaceStore spaces)
     {
         _store = store;
         _blobs = blobs;
         _items = items;
         _entries = entries;
         _quotas = quotas;
+        _spaces = spaces;
     }
 
     public async Task<ItemDetails> GetAsync(string userId, ItemDetailsRequest request, CancellationToken cancellationToken)
@@ -43,15 +52,21 @@ public sealed class ItemBrowser
         Item item = access.Item;
         ItemEntry entry = (await _entries.CreateAsync([item], access, cancellationToken)).Single();
         bool shared = access.ShareRootId is not null;
+        SpaceSummary? space = shared ? null : await SpaceOfAsync(item, cancellationToken);
         if (item.IsFolder)
         {
             IReadOnlyList<Item> children = await _store.ChildrenAsync(item.Id, cancellationToken);
             IReadOnlyList<ItemEntry> entries = await _entries.CreateAsync(children, access, cancellationToken);
-            return new ItemDetails(entry, access.Breadcrumbs, entries, Content: null, shared);
+            return new ItemDetails(entry, access.Breadcrumbs, entries, Content: null, shared, space);
         }
 
         string? text = content ? await ReadTextAsync(item, cancellationToken) : null;
-        return new ItemDetails(entry, access.Breadcrumbs, Items: null, text, shared);
+        return new ItemDetails(entry, access.Breadcrumbs, Items: null, text, shared, space);
+    }
+
+    private async Task<SpaceSummary?> SpaceOfAsync(Item item, CancellationToken cancellationToken)
+    {
+        return await _spaces.FindAsync(item.OwnerId, cancellationToken) is { } space ? SpaceSummary.Of(space) : null;
     }
 
     public async Task<StorageUsage> GetUsageAsync(string ownerId, CancellationToken cancellationToken)

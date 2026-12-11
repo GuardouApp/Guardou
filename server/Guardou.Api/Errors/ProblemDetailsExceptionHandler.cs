@@ -3,6 +3,7 @@ using Guardou.Application.Quotas;
 using Guardou.Application.Search;
 using Guardou.Application.Settings;
 using Guardou.Application.Shares;
+using Guardou.Application.Spaces;
 using Guardou.Application.Tasks;
 using Guardou.Application.Uploads;
 using Guardou.Application.Users;
@@ -85,6 +86,9 @@ internal sealed partial class ProblemDetailsExceptionHandler(
             UploadNotFoundException => StatusCodes.Status404NotFound,
             UploadInProgressException => StatusCodes.Status409Conflict,
             QuotaExceededException => StatusCodes.Status413PayloadTooLarge,
+            SpaceNotFoundException => StatusCodes.Status404NotFound,
+            SpaceForbiddenException => StatusCodes.Status403Forbidden,
+            InvalidSpaceRequestException => StatusCodes.Status400BadRequest,
             _ => StatusCodes.Status500InternalServerError,
         };
     }
