@@ -9,7 +9,7 @@ public sealed class UploadSessions
     private readonly IUploadStore _uploads;
     private readonly IUploadContent _content;
     private readonly OwnedUploads _owned;
-    private readonly OwnedItems _items;
+    private readonly WritableItems _items;
     private readonly IItemStore _store;
     private readonly StorageReservations _reservations;
     private readonly TimeProvider _time;
@@ -18,7 +18,7 @@ public sealed class UploadSessions
         IUploadStore uploads,
         IUploadContent content,
         OwnedUploads owned,
-        OwnedItems items,
+        WritableItems items,
         IItemStore store,
         StorageReservations reservations,
         TimeProvider time)
@@ -32,9 +32,9 @@ public sealed class UploadSessions
         _time = time;
     }
 
-    public async Task<UploadSession?> StartAsync(string ownerId, UploadRequest request, CancellationToken cancellationToken)
+    public async Task<UploadSession?> StartAsync(string userId, UploadRequest request, CancellationToken cancellationToken)
     {
-        ItemPath target = await _items.FindActiveFolderAsync(ownerId, request.FolderId, cancellationToken);
+        ItemPath target = await _items.FindActiveFolderAsync(userId, request.FolderId, cancellationToken);
         UploadDestination destination = UploadDestination.Of(
             target.Item.Id,
             UploadPath.FolderNames(request.RelativePath),
@@ -52,9 +52,9 @@ public sealed class UploadSessions
         }
 
         return await _reservations.ReserveAsync(
-            ownerId,
+            target.Item.OwnerId,
             request.Size,
-            () => CreateAsync(ownerId, destination, request, cancellationToken),
+            () => CreateAsync(userId, destination, request, cancellationToken),
             cancellationToken);
     }
 
