@@ -12,7 +12,7 @@ public sealed class UploadCompleter
     private readonly OwnedUploads _owned;
     private readonly IItemStore _store;
     private readonly IBlobStore _blobs;
-    private readonly OwnedItems _items;
+    private readonly WritableItems _items;
     private readonly ItemPlacement _placement;
     private readonly ItemEntryFactory _entries;
     private readonly PreviewTasks _previews;
@@ -24,7 +24,7 @@ public sealed class UploadCompleter
         OwnedUploads owned,
         IItemStore store,
         IBlobStore blobs,
-        OwnedItems items,
+        WritableItems items,
         ItemPlacement placement,
         ItemEntryFactory entries,
         PreviewTasks previews,
@@ -42,15 +42,15 @@ public sealed class UploadCompleter
         _time = time;
     }
 
-    public async Task<ItemEntry?> CompleteAsync(string ownerId, string id, ConflictPolicy conflict, CancellationToken cancellationToken)
+    public async Task<ItemEntry?> CompleteAsync(string userId, string id, ConflictPolicy conflict, CancellationToken cancellationToken)
     {
-        Upload upload = await _owned.FindAsync(ownerId, id, cancellationToken);
+        Upload upload = await _owned.FindAsync(userId, id, cancellationToken);
         if (!await _content.IsCompleteAsync(upload.Id, cancellationToken))
         {
             throw new InvalidItemRequestException("The upload is not complete.");
         }
 
-        ItemPath target = await _items.TryFindActiveAsync(ownerId, upload.FolderId, cancellationToken)
+        ItemPath target = await _items.TryFindActiveAsync(userId, upload.FolderId, cancellationToken)
             ?? throw OwnedItems.NotFound(ItemId.Format(upload.FolderId));
         Item folder = await EnsureFoldersAsync(target.Item, upload, cancellationToken);
         string? placedName = await _placement.ResolveNameAsync(folder, upload.Name, conflict, null, cancellationToken);
@@ -62,7 +62,7 @@ public sealed class UploadCompleter
         }
 
         await _previews.EnqueueAsync([item], TaskPriority.Normal, cancellationToken);
-        return await _entries.CreateAsync(item, ownerId, cancellationToken);
+        return await _entries.CreateAsync(item, userId, cancellationToken);
     }
 
     private async Task<Item> StoreAsync(Item folder, Upload upload, string name, CancellationToken cancellationToken)

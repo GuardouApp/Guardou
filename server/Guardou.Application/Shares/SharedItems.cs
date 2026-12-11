@@ -79,7 +79,7 @@ public sealed class SharedItems
     public async Task<ProfilePicture?> OpenCreatorPictureAsync(string token, string id, CancellationToken cancellationToken)
     {
         ItemAccess shared = await FindAsync(token, id, cancellationToken);
-        return _pictures.TryOpen(shared.Item.CreatedBy);
+        return shared.Item.CreatedBy is { } creatorId ? _pictures.TryOpen(creatorId) : null;
     }
 
     private static ShareNotFoundException NotFound()
