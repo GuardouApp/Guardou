@@ -27,7 +27,7 @@ RUN dart run swagger_parser \
     && dart run build_runner build \
     && flutter build web --release --no-web-resources-cdn
 
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:fe0fd4e93bd2fbb47c883b7a6369e5c8d3db8bf01cdc5981f6ee35fbdf3ff4fb AS server
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:10.0@sha256:aff8e56307cc2389d1b07d60a2d9512402361d445be6e24630e1edf89ae50bcd AS server
 ARG TARGETARCH
 WORKDIR /src/server
 COPY server/nuget.config server/Directory.Build.props server/Directory.Packages.props server/.editorconfig ./
@@ -67,7 +67,7 @@ RUN ./configure \
     && make -j"$(nproc)" \
     && make install
 
-FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:21c3f9798416cba4c0576a947c286231cb71ea2884896cb968253f5c9668f930
+FROM mcr.microsoft.com/dotnet/aspnet:10.0-alpine@sha256:9dd98219c969bce690111b002347724bbcb903c4604ec3bd09b452ed640b816a
 RUN apk add --no-cache shadow su-exec libdav1d zlib poppler-utils fontconfig ttf-liberation libheif-tools \
     && addgroup -g 1000 guardou \
     && adduser -D -u 1000 -G guardou -h /home/guardou guardou \
