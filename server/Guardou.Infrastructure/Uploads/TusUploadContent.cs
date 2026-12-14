@@ -1,3 +1,4 @@
+using Guardou.Application.Files;
 using Guardou.Application.Uploads;
 using Guardou.Domain.Files;
 using Guardou.Infrastructure.Files;
@@ -21,13 +22,19 @@ internal sealed class TusUploadContent(TusDiskStore store, StoragePaths paths, L
             && await store.GetUploadLengthAsync(id, cancellationToken) == await store.GetUploadOffsetAsync(id, cancellationToken);
     }
 
-    public Task MoveToBlobAsync(string id, string storageKey, DateTimeOffset modified, CancellationToken cancellationToken)
+    public async Task MoveToBlobAsync(string id, StoredBlob blob, DateTimeOffset modified, CancellationToken cancellationToken)
     {
-        string target = blobs.PathOf(storageKey);
+        if (blob.Encryption is { } key)
+        {
+            await using FileStream content = File.OpenRead(ContentPath(id));
+            await blobs.WriteAsync(blob.Key, content, modified, key, cancellationToken);
+            return;
+        }
+
+        string target = blobs.PathOf(blob.Key);
         Directory.CreateDirectory(Path.GetDirectoryName(target) ?? paths.FilesDirectory);
         File.Move(ContentPath(id), target);
         File.SetLastWriteTimeUtc(target, modified.UtcDateTime);
-        return Task.CompletedTask;
     }
 
     public Task DeleteAsync(string id, CancellationToken cancellationToken)

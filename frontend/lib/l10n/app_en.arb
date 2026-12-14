@@ -878,5 +878,31 @@
         "type": "int"
       }
     }
-  }
+  },
+  "encryptSpace": "Encrypt the files",
+  "encryptedItem": "Encrypted item",
+  "encryptSpaceHint": "The server encrypts the files, their names and the previews with a passphrase. Each member must type the passphrase to open the space.",
+  "passphrase": "Passphrase",
+  "confirmPassphrase": "Confirm the passphrase",
+  "newPassphrase": "New passphrase",
+  "passphraseTooShort": "Type 8 to 1024 characters.",
+  "passphraseMismatch": "The passphrases are not the same.",
+  "passphraseLossWarning": "If you lose the passphrase, you cannot open the files again.",
+  "wrongPassphrase": "The passphrase is not correct.",
+  "unlockSpace": "Unlock",
+  "unlockSpaceTitle": "Unlock {name}",
+  "@unlockSpaceTitle": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "lockSpace": "Lock",
+  "spaceLocked": "Space locked",
+  "spaceLockedTitle": "This space is locked",
+  "spaceLockedMessage": "Type the passphrase to open the files.",
+  "changePassphrase": "Change passphrase",
+  "passphraseChanged": "Passphrase changed",
+  "encryptedSpace": "Encrypted"
 }

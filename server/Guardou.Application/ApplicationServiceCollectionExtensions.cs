@@ -30,6 +30,7 @@ public static class ApplicationServiceCollectionExtensions
         services.TryAddSingleton(TimeProvider.System);
         services.AddSingleton<TaskSignal>();
         services.AddSingleton<StorageQuotaLocks>();
+        AddSingletonWithInternalConstructor<SpaceKeyRing>(services);
         services.AddScoped<StorageReservations>();
         services.AddScoped<QuotaWarnings>();
         services.AddScoped<NotificationCenter>();
@@ -61,6 +62,10 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<WritableItems>();
         services.AddScoped<AccessibleItems>();
         services.AddScoped<SpaceAccess>();
+        services.AddScoped<SpaceKeys>();
+        services.AddScoped<ContentKeys>();
+        services.AddScoped<EncryptedItemSearch>();
+        AddScopedWithInternalConstructor<SpaceEncryption>(services);
         services.AddScoped<SpaceRemover>();
         AddScopedWithInternalConstructor<SpaceService>(services);
         services.AddScoped<ItemEntryFactory>();
@@ -109,8 +114,19 @@ public static class ApplicationServiceCollectionExtensions
     private static void AddScopedWithInternalConstructor<TService>(IServiceCollection services)
         where TService : class
     {
+        services.AddScoped(InternalConstructorFactory<TService>());
+    }
+
+    private static void AddSingletonWithInternalConstructor<TService>(IServiceCollection services)
+        where TService : class
+    {
+        services.AddSingleton(InternalConstructorFactory<TService>());
+    }
+
+    private static Func<IServiceProvider, TService> InternalConstructorFactory<TService>()
+    {
         ConstructorInfo constructor = typeof(TService).GetConstructors(BindingFlags.Instance | BindingFlags.NonPublic).Single();
         Type[] parameterTypes = constructor.GetParameters().Select(parameter => parameter.ParameterType).ToArray();
-        services.AddScoped(provider => (TService)constructor.Invoke(parameterTypes.Select(provider.GetRequiredService).ToArray()));
+        return provider => (TService)constructor.Invoke(parameterTypes.Select(provider.GetRequiredService).ToArray());
     }
 }

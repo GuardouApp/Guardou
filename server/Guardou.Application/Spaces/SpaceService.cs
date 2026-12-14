@@ -15,6 +15,8 @@ public sealed class SpaceService
     private readonly ItemEntryFactory _entries;
     private readonly SpaceAccess _access;
     private readonly SpaceRemover _remover;
+    private readonly SpaceKeys _keys;
+    private readonly SpaceKeyRing _ring;
     private readonly IRealtimeEvents _events;
     private readonly IWriteTransactions _transactions;
     private readonly TimeProvider _time;
@@ -26,6 +28,8 @@ public sealed class SpaceService
         ItemEntryFactory entries,
         SpaceAccess access,
         SpaceRemover remover,
+        SpaceKeys keys,
+        SpaceKeyRing ring,
         IRealtimeEvents events,
         IWriteTransactions transactions,
         TimeProvider time)
@@ -36,6 +40,8 @@ public sealed class SpaceService
         _entries = entries;
         _access = access;
         _remover = remover;
+        _keys = keys;
+        _ring = ring;
         _events = events;
         _transactions = transactions;
         _time = time;
@@ -51,10 +57,11 @@ public sealed class SpaceService
         return await EntryAsync(await _access.FindMemberSpaceAsync(userId, id, cancellationToken), userId, cancellationToken);
     }
 
-    public async Task<SpaceEntry> CreateAsync(string userId, SpaceLook look, CancellationToken cancellationToken)
+    public async Task<SpaceEntry> CreateAsync(string userId, SpaceLook look, string? passphrase, CancellationToken cancellationToken)
     {
         DateTimeOffset now = _time.GetUtcNow();
-        Space space = Space.Create(Valid(look), userId, now);
+        SealedKey? sealedKey = passphrase is null ? null : _keys.Create(passphrase);
+        Space space = Space.Create(Valid(look), userId, now, sealedKey?.Envelope);
         await _transactions.RunAsync(
             async () =>
             {
@@ -65,6 +72,11 @@ public sealed class SpaceService
                 return space;
             },
             cancellationToken);
+        if (sealedKey is not null)
+        {
+            _ring.Unlock(userId, space.Id, sealedKey.Key);
+        }
+
         return await ChangedAsync(space, space.UserIds(), userId, cancellationToken);
     }
 
@@ -115,6 +127,7 @@ public sealed class SpaceService
         IReadOnlyList<string> userIds = space.UserIds();
         space.RemoveMember(memberId);
         await _spaces.SaveAsync(cancellationToken);
+        _ring.Lock(memberId, space.Id);
         await SpaceEvents.ChangedAsync(_events, userIds, cancellationToken);
     }
 
@@ -152,6 +165,8 @@ public sealed class SpaceService
                 space.Name,
                 space.Icon,
                 space.Color,
+                space.IsEncrypted,
+                space.IsEncrypted && !_ring.IsUnlocked(userId, space.Id),
                 roots[space.Id],
                 users[space.OwnerId],
                 space.Members

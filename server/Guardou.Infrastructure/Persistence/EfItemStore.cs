@@ -1,5 +1,7 @@
 using Guardou.Application.Files;
+using Guardou.Application.Spaces;
 using Guardou.Domain.Files;
+using Guardou.Infrastructure.Encryption;
 using Guardou.Infrastructure.Indexing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +14,8 @@ internal sealed class EfItemStore(
     AppDbContext context,
     ItemIndexWriter index,
     StorageUsageCounter usage,
-    ItemChangeOutbox outbox) : IItemStore
+    ItemChangeOutbox outbox,
+    SpaceKeyRing keys) : IItemStore
 {
     private const int UniqueConstraintFailed = 2067;
 
@@ -43,11 +46,24 @@ internal sealed class EfItemStore(
         return await Items.Where(item => item.ParentId == null && ownerIds.Contains(item.OwnerId)).ToListAsync(cancellationToken);
     }
 
-    public Task<Item?> FindChildAsync(Guid parentId, string name, CancellationToken cancellationToken)
+    public async Task<Item?> FindChildAsync(Guid parentId, string name, CancellationToken cancellationToken)
     {
-        return Items.SingleOrDefaultAsync(
-            item => item.ParentId == parentId && item.Name == name && item.Trashed == null,
+        string storedName = await StoredNameAsync(parentId, name, cancellationToken);
+        return await Items.SingleOrDefaultAsync(
+            item => item.ParentId == parentId && item.Name == storedName && item.Trashed == null,
             cancellationToken);
+    }
+
+    private async Task<string> StoredNameAsync(Guid parentId, string name, CancellationToken cancellationToken)
+    {
+        IQueryable<string> encrypted = EncryptedSpaces.Ids(context);
+        var parent = await Items
+            .Where(item => item.Id == parentId)
+            .Select(item => new { item.OwnerId, Encrypted = encrypted.Contains(item.OwnerId) })
+            .SingleOrDefaultAsync(cancellationToken);
+        return parent is { Encrypted: true }
+            ? NameCipher.Encrypt(keys.Find(parent.OwnerId) ?? throw new SpaceLockedException(parent.OwnerId), parentId, name)
+            : name;
     }
 
     public async Task<IReadOnlyList<Item>> ChildrenAsync(Guid parentId, CancellationToken cancellationToken)

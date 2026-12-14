@@ -17,6 +17,7 @@ using Guardou.Application.Users;
 using Guardou.Domain;
 using Guardou.Domain.Authentication;
 using Guardou.Domain.Users;
+using Guardou.Infrastructure.Encryption;
 using Guardou.Infrastructure.Files;
 using Guardou.Infrastructure.Identity;
 using Guardou.Infrastructure.Identity.Oidc;
@@ -44,8 +45,9 @@ public static class InfrastructureServiceCollectionExtensions
     public static IServiceCollection AddInfrastructure(this IServiceCollection services)
     {
         services.AddSingleton(new StoragePaths(StoragePaths.DefaultRoot));
-        services.AddDbContext<AppDbContext>((provider, options) =>
-            options.UseSqlite(ConnectionString(provider.GetRequiredService<StoragePaths>().DatabaseFile)));
+        services.AddDbContext<AppDbContext>((provider, options) => options
+            .UseSqlite(ConnectionString(provider.GetRequiredService<StoragePaths>().DatabaseFile))
+            .AddInterceptors(ItemNameEncryption.Instance));
         services.AddDbContext<IndexDbContext>((provider, options) =>
             options.UseSqlite(ConnectionString(provider.GetRequiredService<StoragePaths>().IndexDatabaseFile)));
 
@@ -57,6 +59,10 @@ public static class InfrastructureServiceCollectionExtensions
             .AddClaimsPrincipalFactory<SessionClaimsFactory>();
         services.AddOptions<AuthenticationLimits>()
             .BindConfiguration(AuthenticationLimits.Section)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddOptions<EncryptedSpaceLimits>()
+            .BindConfiguration(EncryptedSpaceLimits.Section)
             .ValidateDataAnnotations()
             .ValidateOnStart();
         services.AddOptions<IdentityOptions>().Configure<IOptions<AuthenticationLimits>>((identity, limits) =>
@@ -84,6 +90,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IItemOpenStore, EfItemOpenStore>();
         services.AddScoped<IItemStarStore, EfItemStarStore>();
         services.AddScoped<ISpaceStore, EfSpaceStore>();
+        services.AddSingleton<ISpaceKeyProtector, Pbkdf2SpaceKeyProtector>();
         services.AddScoped<IUserNames, EfUserNames>();
         services.AddScoped<IUserDirectory, EfUserDirectory>();
         services.AddSingleton<LocalBlobStore>();

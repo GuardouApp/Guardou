@@ -13,6 +13,7 @@ public sealed class ItemBrowser
     private readonly ItemEntryFactory _entries;
     private readonly IStorageQuotaStore _quotas;
     private readonly ISpaceStore _spaces;
+    private readonly ContentKeys _keys;
 
     internal ItemBrowser(
         IItemStore store,
@@ -20,7 +21,8 @@ public sealed class ItemBrowser
         AccessibleItems items,
         ItemEntryFactory entries,
         IStorageQuotaStore quotas,
-        ISpaceStore spaces)
+        ISpaceStore spaces,
+        ContentKeys keys)
     {
         _store = store;
         _blobs = blobs;
@@ -28,6 +30,7 @@ public sealed class ItemBrowser
         _entries = entries;
         _quotas = quotas;
         _spaces = spaces;
+        _keys = keys;
     }
 
     public async Task<ItemDetails> GetAsync(string userId, ItemDetailsRequest request, CancellationToken cancellationToken)
@@ -92,7 +95,7 @@ public sealed class ItemBrowser
             return null;
         }
 
-        await using Stream stream = _blobs.OpenRead(key);
+        await using Stream stream = _blobs.OpenRead(await _keys.BlobAsync(key, cancellationToken));
         return await TextContentReader.ReadAsync(stream, cancellationToken);
     }
 }

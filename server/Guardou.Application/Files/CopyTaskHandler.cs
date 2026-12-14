@@ -1,4 +1,5 @@
 using Guardou.Application.Previews;
+using Guardou.Application.Spaces;
 using Guardou.Application.Tasks;
 using Guardou.Domain.Files;
 using Guardou.Domain.Tasks;
@@ -8,6 +9,7 @@ namespace Guardou.Application.Files;
 internal sealed class CopyTaskHandler(
     IItemStore items,
     IBlobStore blobs,
+    ContentKeys keys,
     PreviewTasks previews,
     TrashService trash,
     IItemChangeObserver changes) : ITaskHandler
@@ -27,7 +29,10 @@ internal sealed class CopyTaskHandler(
             return;
         }
 
-        await blobs.CopyAsync(sourceKey, key, cancellationToken);
+        await blobs.CopyAsync(
+            await keys.BlobAsync(sourceKey, cancellationToken),
+            await keys.BlobAsync(key, cancellationToken),
+            cancellationToken);
         if (!await items.CompleteCopyAsync(copy.Id, cancellationToken))
         {
             blobs.Delete(key);
