@@ -1,6 +1,7 @@
 using Guardou.Application.Tasks;
 using Guardou.Domain.Files;
 using Guardou.Domain.Tasks;
+using Guardou.Infrastructure.Encryption;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
@@ -143,7 +144,7 @@ internal sealed class EfTaskStore(AppDbContext context) : ITaskStore
             task.State,
             task.Priority,
             ItemId.Format(task.ItemId),
-            row.ItemName,
+            NameCipher.IsEncrypted(row.ItemName) ? null : row.ItemName,
             row.Owner ?? string.Empty,
             task.Error,
             task.Created,

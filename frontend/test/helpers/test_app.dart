@@ -276,12 +276,12 @@ MockBrowserFiles stubBrowser() {
 
 DioException testNotFound(String path) => testProblem(path, status: 404);
 
-DioException testProblem(String path, {required int status, List<String> codes = const []}) {
+DioException testProblem(String path, {required int status, List<String> codes = const [], String? spaceId}) {
   final options = RequestOptions(path: path);
   return DioException(
     requestOptions: options,
     response: Response<Object?>(requestOptions: options, statusCode: status),
-    error: ApiProblem(status: status, codes: codes),
+    error: ApiProblem(status: status, codes: codes, spaceId: spaceId),
   );
 }
 

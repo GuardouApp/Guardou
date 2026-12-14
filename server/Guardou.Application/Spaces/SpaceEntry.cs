@@ -8,6 +8,8 @@ public sealed record SpaceEntry(
     string Name,
     string Icon,
     string Color,
+    bool Encrypted,
+    bool Locked,
     ItemEntry Root,
     UserSummary Owner,
     IReadOnlyList<UserSummary> Members,

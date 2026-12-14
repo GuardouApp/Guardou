@@ -1,5 +1,6 @@
 using Guardou.Application.Files;
 using Guardou.Application.Previews;
+using Guardou.Application.Spaces;
 using Guardou.Domain.Files;
 using Guardou.Domain.Tasks;
 
@@ -16,6 +17,7 @@ public sealed class UploadCompleter
     private readonly ItemPlacement _placement;
     private readonly ItemEntryFactory _entries;
     private readonly PreviewTasks _previews;
+    private readonly ContentKeys _keys;
     private readonly TimeProvider _time;
 
     internal UploadCompleter(
@@ -28,6 +30,7 @@ public sealed class UploadCompleter
         ItemPlacement placement,
         ItemEntryFactory entries,
         PreviewTasks previews,
+        ContentKeys keys,
         TimeProvider time)
     {
         _uploads = uploads;
@@ -40,6 +43,7 @@ public sealed class UploadCompleter
         _entries = entries;
         _previews = previews;
         _time = time;
+        _keys = keys;
     }
 
     public async Task<ItemEntry?> CompleteAsync(string userId, string id, ConflictPolicy conflict, CancellationToken cancellationToken)
@@ -50,8 +54,7 @@ public sealed class UploadCompleter
             throw new InvalidItemRequestException("The upload is not complete.");
         }
 
-        ItemPath target = await _items.TryFindActiveAsync(userId, upload.FolderId, cancellationToken)
-            ?? throw OwnedItems.NotFound(ItemId.Format(upload.FolderId));
+        ItemPath target = await _items.FindActiveAsync(userId, ItemId.Format(upload.FolderId), cancellationToken);
         Item folder = await EnsureFoldersAsync(target.Item, upload, cancellationToken);
         string? placedName = await _placement.ResolveNameAsync(folder, upload.Name, conflict, null, cancellationToken);
         Item? item = placedName is null ? null : await StoreAsync(folder, upload, placedName, cancellationToken);
@@ -70,8 +73,9 @@ public sealed class UploadCompleter
         DateTimeOffset now = _time.GetUtcNow();
         DateTimeOffset modified = upload.Modified ?? now;
         Guid fileId = Guid.CreateVersion7();
-        string key = StorageKey.For(folder.OwnerId, fileId, name, modified);
-        await _content.MoveToBlobAsync(upload.Id, key, modified, cancellationToken);
+        StoredBlob blob = StoredBlob.Create(folder.OwnerId, fileId, name, modified, await _keys.ForOwnerAsync(folder.OwnerId, cancellationToken));
+        string key = blob.Key;
+        await _content.MoveToBlobAsync(upload.Id, blob, modified, cancellationToken);
         Item item = Item.CreateFile(folder, new StoredFile(fileId, name, upload.Size, key, modified), upload.OwnerId, now);
         _store.Add(item);
         try

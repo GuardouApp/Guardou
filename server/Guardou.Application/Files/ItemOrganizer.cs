@@ -1,5 +1,6 @@
 using Guardou.Application.Persistence;
 using Guardou.Application.Quotas;
+using Guardou.Application.Spaces;
 using Guardou.Domain.Files;
 
 namespace Guardou.Application.Files;
@@ -14,6 +15,7 @@ public sealed class ItemOrganizer
     private readonly CopyTasks _copies;
     private readonly StorageReservations _reservations;
     private readonly IWriteTransactions _transactions;
+    private readonly ContentKeys _keys;
     private readonly TimeProvider _time;
 
     internal ItemOrganizer(
@@ -25,6 +27,7 @@ public sealed class ItemOrganizer
         CopyTasks copies,
         StorageReservations reservations,
         IWriteTransactions transactions,
+        ContentKeys keys,
         TimeProvider time)
     {
         _store = store;
@@ -35,6 +38,7 @@ public sealed class ItemOrganizer
         _copies = copies;
         _reservations = reservations;
         _transactions = transactions;
+        _keys = keys;
         _time = time;
     }
 
@@ -167,7 +171,7 @@ public sealed class ItemOrganizer
         string createdBy,
         CancellationToken cancellationToken)
     {
-        CopyContext context = new(createdBy, _time.GetUtcNow());
+        CopyContext context = new(createdBy, _time.GetUtcNow(), await _keys.ForOwnerAsync(destination.OwnerId, cancellationToken));
         List<Item> copies = [];
         Dictionary<Guid, Item> copiesBySource = [];
         foreach (Item item in await _store.ActiveSubtreeAsync(source.Id, cancellationToken))
@@ -186,17 +190,18 @@ public sealed class ItemOrganizer
     private Item CopyItem(Item source, Item parent, string name, CopyContext context)
     {
         Item copy = source.StorageKey is { } storageKey
-            ? Item.CreateCopy(parent, NewFile(source, parent, name), source.CopySourceKey ?? storageKey, context.CreatedBy, context.Now)
+            ? Item.CreateCopy(parent, NewFile(source, parent, name, context), source.CopySourceKey ?? storageKey, context.CreatedBy, context.Now)
             : Item.CreateFolder(parent, name, context.CreatedBy, context.Now);
         _store.Add(copy);
         return copy;
     }
 
-    private static StoredFile NewFile(Item source, Item parent, string name)
+    private static StoredFile NewFile(Item source, Item parent, string name, CopyContext context)
     {
         Guid id = Guid.CreateVersion7();
-        return new StoredFile(id, name, source.Size, StorageKey.For(parent.OwnerId, id, name, source.Modified), source.Modified);
+        StoredBlob blob = StoredBlob.Create(parent.OwnerId, id, name, source.Modified, context.Encryption);
+        return new StoredFile(id, name, source.Size, blob.Key, source.Modified);
     }
 
-    private sealed record CopyContext(string CreatedBy, DateTimeOffset Now);
+    private sealed record CopyContext(string CreatedBy, DateTimeOffset Now, ContentKey? Encryption);
 }

@@ -16,6 +16,10 @@ internal sealed class SpaceConfiguration : IEntityTypeConfiguration<Space>
         builder.Property(space => space.Icon).HasMaxLength(SpaceIcons.MaximumLength);
         builder.Property(space => space.Color).HasMaxLength(SpaceColors.MaximumLength);
         builder.Property(space => space.Created).HasConversion<DateTimeOffsetToBinaryConverter>();
+        builder.Property(space => space.KeyEnvelope)
+            .HasConversion((ValueConverter)new SpaceKeyEnvelopeConverter())
+            .HasMaxLength(SpaceKeyEnvelopeConverter.MaximumLength);
+        builder.Ignore(space => space.IsEncrypted);
 
         builder.HasOne<ApplicationUser>().WithMany().HasForeignKey(space => space.OwnerId).OnDelete(DeleteBehavior.Restrict);
         builder.HasMany(space => space.Members).WithOne().HasForeignKey(member => member.SpaceId).OnDelete(DeleteBehavior.Cascade);

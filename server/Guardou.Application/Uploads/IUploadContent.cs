@@ -1,3 +1,5 @@
+using Guardou.Application.Files;
+
 namespace Guardou.Application.Uploads;
 
 public interface IUploadContent
@@ -6,7 +8,7 @@ public interface IUploadContent
 
     Task<bool> IsCompleteAsync(string id, CancellationToken cancellationToken);
 
-    Task MoveToBlobAsync(string id, string storageKey, DateTimeOffset modified, CancellationToken cancellationToken);
+    Task MoveToBlobAsync(string id, StoredBlob blob, DateTimeOffset modified, CancellationToken cancellationToken);
 
     Task DeleteAsync(string id, CancellationToken cancellationToken);
 

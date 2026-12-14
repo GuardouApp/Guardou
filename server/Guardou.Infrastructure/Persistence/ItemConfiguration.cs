@@ -1,4 +1,5 @@
 using Guardou.Domain.Files;
+using Guardou.Infrastructure.Encryption;
 using Guardou.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -21,7 +22,7 @@ internal sealed class ItemConfiguration : IEntityTypeConfiguration<Item>
         builder.Ignore(item => item.IsRoot);
         builder.Ignore(item => item.IsFolder);
         builder.Ignore(item => item.IsCopying);
-        builder.Property(item => item.Name).HasMaxLength(ItemName.MaximumLength);
+        builder.Property(item => item.Name).HasMaxLength(NameCipher.MaximumLength);
         builder.Property(item => item.Kind).HasConversion<string>();
         builder.Property(item => item.Created).HasConversion<DateTimeOffsetToBinaryConverter>();
         builder.Property(item => item.Modified).HasConversion<DateTimeOffsetToBinaryConverter>();
