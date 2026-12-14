@@ -14,4 +14,5 @@ public sealed record SpaceEntry(
     UserSummary Owner,
     IReadOnlyList<UserSummary> Members,
     bool CanManage,
-    int TrashedItems);
+    int TrashedItems,
+    int UnreadMessages);

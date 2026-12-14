@@ -53,6 +53,7 @@ The owner can delete an encrypted space without the passphrase.
 - The content of each file.
 - The names of the files and folders.
 - The previews.
+- The text of the chat messages.
 
 Guardou uses AES-256-GCM. The passphrase protects a random key for each space. The download of a part of a file (for example, when you skip forward in a video) also works in an encrypted space.
 
@@ -71,6 +72,7 @@ Guardou encrypts the data on the server. The encryption protects the data on the
 - Which user created each item, and which items each user opened or starred.
 - The length of each name. An encrypted name is longer when the name is longer.
 - The date of each file in the path on the disk (`files/<space>/<year>/<month>/<day>/`).
+- For each chat message: the sender, the date, the length of the text and the attached files. Which user read the chat, and when.
 
 ### Data that is not encrypted for a short time
 

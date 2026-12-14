@@ -36,6 +36,7 @@ class SpaceActions {
 
   Future<void> perform(SpaceAction action, SpaceEntry space) => switch (action) {
     SpaceAction.open => open(space),
+    SpaceAction.chat => openChat(space),
     SpaceAction.unlock => unlock(space),
     SpaceAction.lock => lock(space),
     SpaceAction.passphrase => changePassphrase(space),
@@ -62,6 +63,12 @@ class SpaceActions {
   Future<void> open(SpaceEntry space) async {
     if (!space.locked || await unlock(space)) {
       _go(Routes.folder(space.root.id));
+    }
+  }
+
+  Future<void> openChat(SpaceEntry space) async {
+    if (!space.locked || await unlock(space)) {
+      _go(Routes.spaceChat(space.id));
     }
   }
 

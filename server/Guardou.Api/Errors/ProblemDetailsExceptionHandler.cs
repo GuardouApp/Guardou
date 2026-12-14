@@ -1,3 +1,4 @@
+using Guardou.Application.Chat;
 using Guardou.Application.Files;
 using Guardou.Application.Quotas;
 using Guardou.Application.Search;
@@ -104,6 +105,8 @@ internal sealed partial class ProblemDetailsExceptionHandler(
             InvalidSpaceRequestException => StatusCodes.Status400BadRequest,
             SpaceLockedException => StatusCodes.Status423Locked,
             WrongPassphraseException => StatusCodes.Status400BadRequest,
+            InvalidChatRequestException => StatusCodes.Status400BadRequest,
+            ChatMessageNotFoundException => StatusCodes.Status404NotFound,
             _ => StatusCodes.Status500InternalServerError,
         };
     }

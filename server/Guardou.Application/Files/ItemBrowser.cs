@@ -46,7 +46,7 @@ public sealed class ItemBrowser
         CancellationToken cancellationToken)
     {
         ItemAccess folder = await _items.FindActiveFolderAsync(userId, id, cancellationToken);
-        IReadOnlyList<Item> children = await _store.ChildrenAsync(folder.Item.Id, cancellationToken);
+        IReadOnlyList<Item> children = await VisibleChildrenAsync(folder.Item, cancellationToken);
         return await _entries.CreateAsync(children.Where(child => Matches(child, only)), folder, cancellationToken);
     }
 
@@ -58,13 +58,20 @@ public sealed class ItemBrowser
         SpaceSummary? space = shared ? null : await SpaceOfAsync(item, cancellationToken);
         if (item.IsFolder)
         {
-            IReadOnlyList<Item> children = await _store.ChildrenAsync(item.Id, cancellationToken);
+            IReadOnlyList<Item> children = await VisibleChildrenAsync(item, cancellationToken);
             IReadOnlyList<ItemEntry> entries = await _entries.CreateAsync(children, access, cancellationToken);
             return new ItemDetails(entry, access.Breadcrumbs, entries, Content: null, shared, space);
         }
 
         string? text = content ? await ReadTextAsync(item, cancellationToken) : null;
         return new ItemDetails(entry, access.Breadcrumbs, Items: null, text, shared, space);
+    }
+
+    private async Task<IReadOnlyList<Item>> VisibleChildrenAsync(Item folder, CancellationToken cancellationToken)
+    {
+        IReadOnlyList<Item> children = await _store.ChildrenAsync(folder.Id, cancellationToken);
+        Guid? chatFolderId = folder.IsRoot ? (await _spaces.FindAsync(folder.OwnerId, cancellationToken))?.ChatFolderId : null;
+        return children.Where(child => child.Id != chatFolderId).ToList();
     }
 
     private async Task<SpaceSummary?> SpaceOfAsync(Item item, CancellationToken cancellationToken)

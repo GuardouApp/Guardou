@@ -1,3 +1,4 @@
+using Guardou.Application.Chat;
 using Guardou.Application.Files;
 using Guardou.Application.Persistence;
 using Guardou.Application.Realtime;
@@ -11,6 +12,7 @@ public sealed class SpaceService
 {
     private readonly ISpaceStore _spaces;
     private readonly IItemStore _items;
+    private readonly IChatStore _chat;
     private readonly IUserDirectory _users;
     private readonly ItemEntryFactory _entries;
     private readonly SpaceAccess _access;
@@ -24,6 +26,7 @@ public sealed class SpaceService
     internal SpaceService(
         ISpaceStore spaces,
         IItemStore items,
+        IChatStore chat,
         IUserDirectory users,
         ItemEntryFactory entries,
         SpaceAccess access,
@@ -36,6 +39,7 @@ public sealed class SpaceService
     {
         _spaces = spaces;
         _items = items;
+        _chat = chat;
         _users = users;
         _entries = entries;
         _access = access;
@@ -151,10 +155,12 @@ public sealed class SpaceService
         string userId,
         CancellationToken cancellationToken)
     {
-        IReadOnlyList<Item> rootItems = await _items.RootsOfAsync(spaces.Select(space => space.Id).ToList(), cancellationToken);
+        List<string> spaceIds = spaces.Select(space => space.Id).ToList();
+        IReadOnlyList<Item> rootItems = await _items.RootsOfAsync(spaceIds, cancellationToken);
         Dictionary<string, ItemEntry> entries = (await _entries.CreateAsync(rootItems, userId, cancellationToken)).ToDictionary(entry => entry.Id);
         Dictionary<string, ItemEntry> roots = rootItems.ToDictionary(root => root.OwnerId, root => entries[ItemId.Format(root.Id)]);
-        IReadOnlyDictionary<string, int> trashed = await _items.TrashedCountsAsync(spaces.Select(space => space.Id).ToList(), cancellationToken);
+        IReadOnlyDictionary<string, int> trashed = await _items.TrashedCountsAsync(spaceIds, cancellationToken);
+        IReadOnlyDictionary<string, int> unread = await _chat.UnreadCountsAsync(userId, spaceIds, cancellationToken);
         List<string> userIds = spaces.SelectMany(space => space.UserIds()).Distinct().ToList();
         Dictionary<string, UserSummary> users = (await _users.FindAsync(userIds, cancellationToken)).ToDictionary(user => user.Id);
         return spaces
@@ -174,7 +180,8 @@ public sealed class SpaceService
                     .OrderBy(user => user.DisplayName, StringComparer.CurrentCultureIgnoreCase)
                     .ToList(),
                 space.IsOwner(userId),
-                trashed.GetValueOrDefault(space.Id)))
+                trashed.GetValueOrDefault(space.Id),
+                unread.GetValueOrDefault(space.Id)))
             .ToList();
     }
 

@@ -904,5 +904,71 @@
   "spaceLockedMessage": "Type the passphrase to open the files.",
   "changePassphrase": "Change passphrase",
   "passphraseChanged": "Passphrase changed",
-  "encryptedSpace": "Encrypted"
+  "encryptedSpace": "Encrypted",
+  "chat": "Chat",
+  "chatEmptyTitle": "No messages yet",
+  "chatEmptyMessage": "Send a message or a file to the members of this space.",
+  "chatMessageHint": "Message",
+  "chatSend": "Send",
+  "chatAttach": "Attach files",
+  "chatUploadFiles": "Upload files",
+  "chatAddFromSpace": "Add from this space",
+  "chatPickFilesTitle": "Select files",
+  "chatAttachSelected": "Attach ({count})",
+  "@chatAttachSelected": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatRemoveAttachment": "Remove {name}",
+  "@chatRemoveAttachment": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDeleteMessage": "Delete message",
+  "chatDeleteTitle": "Delete this message?",
+  "chatDeleteBody": "The message and the files uploaded with it are deleted for all members. You cannot undo this.",
+  "chatTypingOne": "{name} is typing…",
+  "@chatTypingOne": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatTypingMany": "{count} people are typing…",
+  "@chatTypingMany": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatUnread": "{count, plural, =1{1 unread message} other{{count} unread messages}}",
+  "@chatUnread": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "chatLoadError": "The messages did not load.",
+  "chatSendError": "The message was not sent.",
+  "chatUploadFailed": "{name} did not upload.",
+  "@chatUploadFailed": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "chatDeletedUser": "Deleted user",
+  "chatLoadOlder": "Load older messages",
+  "chatToday": "Today",
+  "chatYesterday": "Yesterday"
 }

@@ -31,6 +31,13 @@ internal sealed class EfItemStore(
         return Items.SingleOrDefaultAsync(item => item.Id == id, cancellationToken);
     }
 
+    public async Task<IReadOnlyList<Item>> FindManyAsync(string ownerId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken)
+    {
+        return ids.Count == 0
+            ? []
+            : await Items.Where(item => item.OwnerId == ownerId && ids.Contains(item.Id)).ToListAsync(cancellationToken);
+    }
+
     public Task<Item?> FindRootAsync(string ownerId, CancellationToken cancellationToken)
     {
         return Items.SingleOrDefaultAsync(item => item.OwnerId == ownerId && item.ParentId == null, cancellationToken);
