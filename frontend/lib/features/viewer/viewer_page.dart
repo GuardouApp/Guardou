@@ -23,7 +23,7 @@ class ViewerPage extends ConsumerWidget {
     ref.watch(itemOpenProvider(fileId));
 
     return Theme(
-      data: AppTheme.dark(),
+      data: AppTheme.dark(reduceMotion: MediaQuery.disableAnimationsOf(context)),
       child: switch (ref.watch(fileDetailsProvider(fileId))) {
         AsyncValue(hasValue: true, :final value?) => _viewer(ref, value.entry),
         AsyncValue(:final error?) => Scaffold(
