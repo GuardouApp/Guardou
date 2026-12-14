@@ -63,7 +63,7 @@ public sealed class Item
         return new Item(Guid.CreateVersion7(now), ownerId, createdBy, null, string.Empty, ItemKind.Folder, 0, null, now, now, null);
     }
 
-    public static Item CreateFolder(Item parent, string name, string createdBy, DateTimeOffset now)
+    public static Item CreateFolder(Item parent, string name, string? createdBy, DateTimeOffset now)
     {
         return new Item(Guid.CreateVersion7(now), parent.OwnerId, createdBy, parent.Id, name, ItemKind.Folder, 0, null, now, now, null);
     }

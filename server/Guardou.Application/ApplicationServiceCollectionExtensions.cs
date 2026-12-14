@@ -1,5 +1,6 @@
 using System.Reflection;
 using Guardou.Application.Authentication;
+using Guardou.Application.Chat;
 using Guardou.Application.Configuration;
 using Guardou.Application.Files;
 using Guardou.Application.Notifications;
@@ -68,6 +69,8 @@ public static class ApplicationServiceCollectionExtensions
         AddScopedWithInternalConstructor<SpaceEncryption>(services);
         services.AddScoped<SpaceRemover>();
         AddScopedWithInternalConstructor<SpaceService>(services);
+        services.AddScoped<ChatFolders>();
+        AddScopedWithInternalConstructor<ChatService>(services);
         services.AddScoped<ItemEntryFactory>();
         services.AddScoped<ItemPlacement>();
         services.AddScoped<ItemTree>();

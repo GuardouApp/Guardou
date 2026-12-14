@@ -55,6 +55,7 @@ void main() {
     members: const [bob],
     canManage: true,
     trashedItems: 0,
+    unreadMessages: 0,
   );
 
   setUpAll(() {

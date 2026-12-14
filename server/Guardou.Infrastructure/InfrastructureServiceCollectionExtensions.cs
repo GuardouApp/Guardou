@@ -1,4 +1,5 @@
 using Guardou.Application.Authentication;
+using Guardou.Application.Chat;
 using System.Net.Http.Headers;
 using Guardou.Application.Files;
 using Guardou.Application.Notifications;
@@ -90,6 +91,8 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IItemOpenStore, EfItemOpenStore>();
         services.AddScoped<IItemStarStore, EfItemStarStore>();
         services.AddScoped<ISpaceStore, EfSpaceStore>();
+        services.AddScoped<IChatStore, EfChatStore>();
+        services.AddSingleton<IMessageCipher, AesGcmMessageCipher>();
         services.AddSingleton<ISpaceKeyProtector, Pbkdf2SpaceKeyProtector>();
         services.AddScoped<IUserNames, EfUserNames>();
         services.AddScoped<IUserDirectory, EfUserDirectory>();

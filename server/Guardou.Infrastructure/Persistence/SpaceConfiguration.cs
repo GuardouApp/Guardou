@@ -1,3 +1,4 @@
+using Guardou.Domain.Files;
 using Guardou.Domain.Spaces;
 using Guardou.Infrastructure.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -25,6 +26,9 @@ internal sealed class SpaceConfiguration : IEntityTypeConfiguration<Space>
         builder.HasMany(space => space.Members).WithOne().HasForeignKey(member => member.SpaceId).OnDelete(DeleteBehavior.Cascade);
         builder.Navigation(space => space.Members).AutoInclude();
 
+        builder.HasOne<Item>().WithMany().HasForeignKey(space => space.ChatFolderId).OnDelete(DeleteBehavior.SetNull);
+
         builder.HasIndex(space => space.OwnerId);
+        builder.HasIndex(space => space.ChatFolderId);
     }
 }

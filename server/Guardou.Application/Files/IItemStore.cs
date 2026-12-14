@@ -8,6 +8,8 @@ public interface IItemStore
 
     Task<Item?> FindAnyAsync(Guid id, CancellationToken cancellationToken);
 
+    Task<IReadOnlyList<Item>> FindManyAsync(string ownerId, IReadOnlyCollection<Guid> ids, CancellationToken cancellationToken);
+
     Task<Item?> FindRootAsync(string ownerId, CancellationToken cancellationToken);
 
     Task<IReadOnlyList<Guid>> RootIdsAsync(CancellationToken cancellationToken);

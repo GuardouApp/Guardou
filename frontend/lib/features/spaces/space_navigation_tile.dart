@@ -54,6 +54,14 @@ class _SpaceNavigationTileState extends State<SpaceNavigationTile> {
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
+            if (space.unreadMessages > 0)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 4),
+                child: Tooltip(
+                  message: l10n.chatUnread(space.unreadMessages),
+                  child: Badge.count(count: space.unreadMessages),
+                ),
+              ),
             if (space.encrypted)
               Tooltip(
                 message: space.locked ? l10n.spaceLocked : l10n.encryptedSpace,

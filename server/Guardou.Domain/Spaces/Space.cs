@@ -29,6 +29,8 @@ public sealed class Space
 
     public SpaceKeyEnvelope? KeyEnvelope { get; private set; }
 
+    public Guid? ChatFolderId { get; private set; }
+
     public bool IsEncrypted => KeyEnvelope is not null;
 
     public IReadOnlyCollection<SpaceMember> Members => _members;
@@ -68,6 +70,11 @@ public sealed class Space
     public void ChangeKeyEnvelope(SpaceKeyEnvelope keyEnvelope)
     {
         KeyEnvelope = IsEncrypted ? keyEnvelope : throw new InvalidOperationException("The space is not encrypted.");
+    }
+
+    public void UseChatFolder(Guid folderId)
+    {
+        ChatFolderId = folderId;
     }
 
     public void AddMember(string userId, DateTimeOffset now)
