@@ -835,5 +835,48 @@
         "type": "int"
       }
     }
+  },
+  "shortcutsTitle": "Keyboard shortcuts",
+  "shortcutsGeneral": "General",
+  "shortcutsNavigation": "Navigation",
+  "shortcutsItems": "Items",
+  "shortcutsViewer": "Viewer",
+  "shortcutsOr": "or",
+  "shortcutMoveFocus": "Go to the next item",
+  "shortcutExtendSelection": "Extend the selection",
+  "shortcutFirstLast": "Go to the first or the last item",
+  "shortcutParent": "Go to the parent folder",
+  "shortcutSelectAll": "Select all",
+  "shortcutCopy": "Copy",
+  "shortcutCut": "Cut",
+  "shortcutPaste": "Paste",
+  "shortcutToggleLayout": "Switch between list and grid",
+  "shortcutSettings": "Open the settings",
+  "keyControl": "Ctrl",
+  "keyShift": "Shift",
+  "keyAlt": "Alt",
+  "keyMeta": "Cmd",
+  "keyEnter": "Enter",
+  "keyDelete": "Delete",
+  "keyBackspace": "Backspace",
+  "keyHome": "Home",
+  "keyEnd": "End",
+  "keyEscape": "Esc",
+  "keyContextMenu": "Menu",
+  "itemsCopiedToClipboard": "{count, plural, =1{1 item copied. Paste it into a folder.} other{{count} items copied. Paste them into a folder.}}",
+  "@itemsCopiedToClipboard": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "itemsCutToClipboard": "{count, plural, =1{1 item cut. Paste it into a folder.} other{{count} items cut. Paste them into a folder.}}",
+  "@itemsCutToClipboard": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../api/generated/models/item_entry.dart';
 import '../../app/router/routes.dart';
+import 'folder_breadcrumbs.dart';
 import 'folder_controller.dart';
 import 'folder_header.dart';
 import 'folder_states.dart';
@@ -36,6 +37,7 @@ class FolderPage extends ConsumerWidget {
         onRetry: () => ref.invalidate(folderProvider),
       ),
       folder: folder?.entry,
+      parentRoute: folder == null ? null : parentRouteOf(folder),
       focusedItemId: focusedItemId,
     );
   }
