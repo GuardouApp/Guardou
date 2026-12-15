@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.15.0](https://github.com/GuardouApp/Guardou/compare/v0.14.0...v0.15.0) (2026-12-15)
+
+
+### Features
+
+* per-tree deduplication ([#85](https://github.com/GuardouApp/Guardou/issues/85)) ([3127761](https://github.com/GuardouApp/Guardou/commit/31277614dc5e0b5108601f7911f2aa5b4ddb6ba8))
+
 ## [0.14.0](https://github.com/GuardouApp/Guardou/compare/v0.13.0...v0.14.0) (2026-12-14)
 
 
