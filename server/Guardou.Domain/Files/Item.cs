@@ -91,6 +91,12 @@ public sealed class Item
         return copy;
     }
 
+    public void AttachBlob(string storageKey)
+    {
+        StorageKey = storageKey;
+        CopySourceKey = null;
+    }
+
     public void Rename(string name, DateTimeOffset now)
     {
         Name = name;

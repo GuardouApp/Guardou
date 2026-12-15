@@ -22,11 +22,16 @@ internal sealed class TusUploadContent(TusDiskStore store, StoragePaths paths, L
             && await store.GetUploadLengthAsync(id, cancellationToken) == await store.GetUploadOffsetAsync(id, cancellationToken);
     }
 
+    public Stream OpenRead(string id)
+    {
+        return File.OpenRead(ContentPath(id));
+    }
+
     public async Task MoveToBlobAsync(string id, StoredBlob blob, DateTimeOffset modified, CancellationToken cancellationToken)
     {
         if (blob.Encryption is { } key)
         {
-            await using FileStream content = File.OpenRead(ContentPath(id));
+            await using Stream content = OpenRead(id);
             await blobs.WriteAsync(blob.Key, content, modified, key, cancellationToken);
             return;
         }

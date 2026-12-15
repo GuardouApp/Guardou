@@ -8,6 +8,8 @@ public interface IUploadContent
 
     Task<bool> IsCompleteAsync(string id, CancellationToken cancellationToken);
 
+    Stream OpenRead(string id);
+
     Task MoveToBlobAsync(string id, StoredBlob blob, DateTimeOffset modified, CancellationToken cancellationToken);
 
     Task DeleteAsync(string id, CancellationToken cancellationToken);

@@ -8577,7 +8577,8 @@
         "enum": [
           "preview",
           "searchIndex",
-          "copy"
+          "copy",
+          "deduplication"
         ],
         "type": "string"
       },
