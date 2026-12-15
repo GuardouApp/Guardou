@@ -41,6 +41,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ITaskHandler, PreviewTaskHandler>();
         services.AddScoped<ITaskHandler, IndexTaskHandler>();
         services.AddScoped<ITaskHandler, CopyTaskHandler>();
+        services.AddScoped<ITaskHandler, DeduplicationTaskHandler>();
         AddSettings(services, new ServerSettingsSchema());
         AddSettings(services, new OidcSettingsSchema());
         services.AddSingleton<IValidateOptions<SettingsOverrides>, SettingsOverridesValidation>();
@@ -75,6 +76,7 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ItemPlacement>();
         services.AddScoped<ItemTree>();
         services.AddScoped<ItemRemover>();
+        services.AddScoped<BlobSettlement>();
         services.AddScoped<ShareCleanup>();
         AddScopedWithInternalConstructor<ItemBrowser>(services);
         AddScopedWithInternalConstructor<ItemOrganizer>(services);
@@ -94,6 +96,8 @@ public static class ApplicationServiceCollectionExtensions
         services.AddScoped<ITaskProducer>(provider => provider.GetRequiredService<IndexTasks>());
         services.AddScoped<CopyTasks>();
         services.AddScoped<ITaskProducer>(provider => provider.GetRequiredService<CopyTasks>());
+        AddScopedWithInternalConstructor<DeduplicationTasks>(services);
+        services.AddScoped<ITaskProducer>(provider => provider.GetRequiredService<DeduplicationTasks>());
         AddScopedWithInternalConstructor<ItemPreviews>(services);
         AddScopedWithInternalConstructor<ItemSharing>(services);
         AddScopedWithInternalConstructor<SharedItems>(services);

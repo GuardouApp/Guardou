@@ -1,4 +1,5 @@
 using Guardou.Application.Files;
+using Guardou.Application.Persistence;
 using Guardou.Application.Previews;
 using Guardou.Application.Spaces;
 using Guardou.Domain.Files;
@@ -13,6 +14,9 @@ public sealed class UploadCompleter
     private readonly OwnedUploads _owned;
     private readonly IItemStore _store;
     private readonly IBlobStore _blobs;
+    private readonly IBlobCatalog _catalog;
+    private readonly IContentHasher _hasher;
+    private readonly IWriteTransactions _transactions;
     private readonly WritableItems _items;
     private readonly ItemPlacement _placement;
     private readonly ItemEntryFactory _entries;
@@ -26,6 +30,9 @@ public sealed class UploadCompleter
         OwnedUploads owned,
         IItemStore store,
         IBlobStore blobs,
+        IBlobCatalog catalog,
+        IContentHasher hasher,
+        IWriteTransactions transactions,
         WritableItems items,
         ItemPlacement placement,
         ItemEntryFactory entries,
@@ -38,6 +45,9 @@ public sealed class UploadCompleter
         _owned = owned;
         _store = store;
         _blobs = blobs;
+        _catalog = catalog;
+        _hasher = hasher;
+        _transactions = transactions;
         _items = items;
         _placement = placement;
         _entries = entries;
@@ -70,24 +80,74 @@ public sealed class UploadCompleter
 
     private async Task<Item> StoreAsync(Item folder, Upload upload, string name, CancellationToken cancellationToken)
     {
-        DateTimeOffset now = _time.GetUtcNow();
-        DateTimeOffset modified = upload.Modified ?? now;
-        Guid fileId = Guid.CreateVersion7();
-        StoredBlob blob = StoredBlob.Create(folder.OwnerId, fileId, name, modified, await _keys.ForOwnerAsync(folder.OwnerId, cancellationToken));
-        string key = blob.Key;
-        await _content.MoveToBlobAsync(upload.Id, blob, modified, cancellationToken);
-        Item item = Item.CreateFile(folder, new StoredFile(fileId, name, upload.Size, key, modified), upload.OwnerId, now);
-        _store.Add(item);
+        ContentKey? encryption = await _keys.ForOwnerAsync(folder.OwnerId, cancellationToken);
+        byte[] hash = await HashAsync(upload, encryption, cancellationToken);
+        UploadContent content = new(folder, upload, name, hash, encryption);
+        string? written = await _catalog.FindByHashAsync(folder.OwnerId, hash, cancellationToken) is null
+            ? await WriteAsync(content, cancellationToken)
+            : null;
+        return await TryAddAsync(content, written, cancellationToken)
+            ?? await TryAddAsync(content, await WriteAsync(content, cancellationToken), cancellationToken)
+            ?? throw new InvalidOperationException("The upload has no stored content.");
+    }
+
+    private async Task<byte[]> HashAsync(Upload upload, ContentKey? encryption, CancellationToken cancellationToken)
+    {
+        await using Stream stream = _content.OpenRead(upload.Id);
+        return await _hasher.HashAsync(stream, encryption, cancellationToken);
+    }
+
+    private async Task<string> WriteAsync(UploadContent content, CancellationToken cancellationToken)
+    {
+        DateTimeOffset modified = content.Upload.Modified ?? _time.GetUtcNow();
+        StoredBlob blob = StoredBlob.Create(content.Folder.OwnerId, Guid.CreateVersion7(), content.Name, modified, content.Encryption);
+        await _content.MoveToBlobAsync(content.Upload.Id, blob, modified, cancellationToken);
+        return blob.Key;
+    }
+
+    private async Task<Item?> TryAddAsync(UploadContent content, string? written, CancellationToken cancellationToken)
+    {
         try
         {
-            await _store.SaveAsync(cancellationToken);
+            Item? item = await _transactions.RunAsync(() => AddInTransactionAsync(content, written, cancellationToken), cancellationToken);
+            if (written is not null && item?.StorageKey != written)
+            {
+                _blobs.Delete(written);
+            }
+
+            return item;
         }
         catch
         {
-            _blobs.Delete(key);
+            if (written is not null)
+            {
+                _blobs.Delete(written);
+            }
+
             throw;
         }
+    }
 
+    private async Task<Item?> AddInTransactionAsync(UploadContent content, string? written, CancellationToken cancellationToken)
+    {
+        Upload upload = content.Upload;
+        string? key = (await _catalog.FindByHashAsync(content.Folder.OwnerId, content.Hash, cancellationToken))?.Key;
+        if (key is null && written is not null)
+        {
+            _catalog.Add(Blob.Create(written, upload.Size, content.Hash));
+            key = written;
+        }
+
+        if (key is null)
+        {
+            return null;
+        }
+
+        DateTimeOffset now = _time.GetUtcNow();
+        StoredFile file = new(Guid.CreateVersion7(), content.Name, upload.Size, key, upload.Modified ?? now);
+        Item item = Item.CreateFile(content.Folder, file, upload.OwnerId, now);
+        _store.Add(item);
+        await _store.SaveAsync(cancellationToken);
         return item;
     }
 
@@ -120,4 +180,6 @@ public sealed class UploadCompleter
 
         return folder;
     }
+
+    private sealed record UploadContent(Item Folder, Upload Upload, string Name, byte[] Hash, ContentKey? Encryption);
 }

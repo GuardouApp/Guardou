@@ -184,6 +184,8 @@
   "queueIndexDescription": "Recalcula o índice de busca e o tamanho das pastas.",
   "queueCopyTitle": "Copiar arquivos",
   "queueCopyDescription": "Grava o conteúdo dos arquivos copiados.",
+  "queueDeduplicationTitle": "Desduplicar arquivos",
+  "queueDeduplicationDescription": "Encontra arquivos iguais em cada árvore e mantém uma cópia do conteúdo.",
   "queueAll": "Todos",
   "queueAllTitle": "Processar todos os arquivos novamente?",
   "queueAllMessage": "Os resultados desta fila são excluídos e gerados novamente para todos os arquivos. Isso pode demorar muito.",

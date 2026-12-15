@@ -38,9 +38,7 @@ public interface IItemStore
 
     Task<IReadOnlyList<Guid>> CopyingFileIdsAsync(CancellationToken cancellationToken);
 
-    Task<bool> CompleteCopyAsync(Guid id, CancellationToken cancellationToken);
-
-    Task<IReadOnlyList<string>> StorageKeysAsync(string ownerId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<Item>> WithStorageKeyAsync(string storageKey, CancellationToken cancellationToken);
 
     void Add(Item item);
 

@@ -39,5 +39,6 @@ internal sealed class ItemConfiguration : IEntityTypeConfiguration<Item>
         builder.HasIndex(item => item.OwnerId).IsUnique().HasFilter(RootFilter);
         builder.HasIndex(item => new { item.OwnerId, item.Trashed });
         builder.HasIndex(item => item.CopySourceKey).HasFilter(CopyingFilter);
+        builder.HasIndex(item => item.StorageKey);
     }
 }

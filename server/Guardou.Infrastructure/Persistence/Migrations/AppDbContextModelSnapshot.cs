@@ -82,6 +82,29 @@ namespace Guardou.Infrastructure.Persistence.Migrations
                     b.ToTable("ChatReads", (string)null);
                 });
 
+            modelBuilder.Entity("Guardou.Domain.Files.Blob", b =>
+                {
+                    b.Property<string>("Key")
+                        .HasColumnType("TEXT");
+
+                    b.Property<byte[]>("Hash")
+                        .HasColumnType("BLOB");
+
+                    b.Property<string>("OwnerId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("Size")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Key");
+
+                    b.HasIndex("OwnerId", "Hash")
+                        .IsUnique();
+
+                    b.ToTable("Blobs", (string)null);
+                });
+
             modelBuilder.Entity("Guardou.Domain.Files.Item", b =>
                 {
                     b.Property<Guid>("Id")
@@ -139,6 +162,8 @@ namespace Guardou.Infrastructure.Persistence.Migrations
                         .HasFilter("\"ParentId\" IS NULL");
 
                     b.HasIndex("ParentId");
+
+                    b.HasIndex("StorageKey");
 
                     b.HasIndex("Trashed");
 

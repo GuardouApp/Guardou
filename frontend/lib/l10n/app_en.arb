@@ -361,6 +361,8 @@
   "queueIndexDescription": "Recalculates the search index and folder size.",
   "queueCopyTitle": "Copy files",
   "queueCopyDescription": "Writes the contents of copied files.",
+  "queueDeduplicationTitle": "Deduplicate files",
+  "queueDeduplicationDescription": "Finds equal files in each tree and keeps one copy of the content.",
   "queueAll": "All",
   "queueAllTitle": "Process all files again?",
   "queueAllMessage": "The results of this queue are deleted and made again for all files. This can take a long time.",

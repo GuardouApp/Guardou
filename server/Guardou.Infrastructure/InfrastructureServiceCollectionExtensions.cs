@@ -78,6 +78,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<ItemNameNormalizer>();
         services.AddScoped<ItemChangeOutbox>();
         services.AddScoped<IItemStore, EfItemStore>();
+        services.AddScoped<IBlobCatalog, EfBlobCatalog>();
         services.AddScoped<INotificationStore, EfNotificationStore>();
         services.AddScoped<IWriteTransactions, EfWriteTransactions>();
         services.AddScoped<StorageUsageCounter>();
@@ -98,6 +99,7 @@ public static class InfrastructureServiceCollectionExtensions
         services.AddScoped<IUserDirectory, EfUserDirectory>();
         services.AddSingleton<LocalBlobStore>();
         services.AddSingleton<IBlobStore>(provider => provider.GetRequiredService<LocalBlobStore>());
+        services.AddSingleton<IContentHasher, ContentHasher>();
         services.AddSingleton<IMimeTypeMap, MimeTypeMap>();
         services.AddSingleton(provider =>
             new TusDiskStore(Directory.CreateDirectory(provider.GetRequiredService<StoragePaths>().UploadsDirectory).FullName));
